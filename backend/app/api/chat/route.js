@@ -7,6 +7,8 @@ const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY
 });
 
+import { verifyRequest } from "../../../lib/firebaseAdmin.js";
+
 const SYSTEM_PROMPT = `
 You are CyberHelp, an AI-powered cybercrime complaint
 assistance chatbot for users in India.
@@ -103,6 +105,14 @@ export async function GET() {
 
 export async function POST(request) {
   try {
+    const authenticatedUser = await verifyRequest(request);
+
+if (!authenticatedUser) {
+  return Response.json(
+    { error: "Please sign in with Google to use CyberHelp." },
+    { status: 401 }
+  );
+}
     if (!process.env.GEMINI_API_KEY) {
       return Response.json(
         { error: "Gemini API key is missing." },

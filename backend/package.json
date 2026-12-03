@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@google/genai": "latest",
+    "firebase-admin": "^14.5.1",
     "next": "latest",
     "react": "latest",
     "react-dom": "latest"

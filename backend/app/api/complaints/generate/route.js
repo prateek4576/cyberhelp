@@ -1,4 +1,4 @@
-
+import { verifyRequest } from "../../../../lib/firebaseAdmin.js";
 import { GoogleGenAI } from "@google/genai";
 
 export const runtime = "nodejs";
@@ -85,6 +85,14 @@ async function generateWithRetry(contents, selectedLanguage) {
 
 export async function POST(request) {
   try {
+    const authenticatedUser = await verifyRequest(request);
+
+if (!authenticatedUser) {
+  return Response.json(
+    { error: "Please sign in with Google to generate a complaint." },
+    { status: 401 }
+  );
+}
     if (!process.env.GEMINI_API_KEY) {
       return Response.json(
         { error: "Gemini API key is missing." },

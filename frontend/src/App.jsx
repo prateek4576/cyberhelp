@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { generateComplaint, sendMessage } from "./services/api";
 import "./App.css";
+import { useAuth } from "./context/AuthContext";
+import LoginModal from "./components/LoginModal";
 
 const copy = {
   en: {
@@ -18,14 +20,16 @@ const copy = {
     safetyTitle: "Important safety note",
     safetyText:
       "Never share passwords, OTPs, PINs, CVVs, recovery codes, or complete bank/card details. This demo does not submit a complaint or create an FIR.",
-    officialText: "For official reporting, visit the National Cyber Crime Reporting Portal.",
+    officialText:
+      "For official reporting, visit the National Cyber Crime Reporting Portal.",
     chatTitle: "CyberHelp assistant",
     chatSubtitle: "Tell me what happened. I will ask one question at a time.",
     inputPlaceholder: "Type your answer here...",
     send: "Send",
     typing: "CyberHelp is preparing a response…",
     makeDraft: "Generate complaint draft",
-    draftHint: "Once you have shared the main details, generate a draft to review.",
+    draftHint:
+      "Once you have shared the main details, generate a draft to review.",
     backHome: "Back to home",
     reviewTitle: "Review your complaint draft",
     reviewSubtitle:
@@ -40,6 +44,21 @@ const copy = {
     disclaimer:
       "This is an AI-generated draft for review only. It is not legal advice and has not been submitted to any authority.",
     errorPrefix: "Something went wrong: ",
+
+    welcomeTitle: "Welcome to CyberHelp",
+welcomeText:
+  "I'm here to help you prepare a cybercrime complaint. I'll ask a few simple questions, one at a time, to understand what happened.",
+welcomeHint:
+  "You can skip questions if you don't know the answer. Let's get started.",
+
+
+
+reminderTitle: "Your safety matters",
+reminderText:
+  "Never share your passwords, OTPs, PINs, CVVs, recovery codes, or complete banking details.",
+urgentText:
+  "If you experience financial cyber fraud in India, contact your bank immediately and call 1930.",
+
     initialMessage:
       "Hello! I am CyberHelp. I can help you prepare a cybercrime complaint draft. Please describe what happened. Do not share passwords, OTPs, PINs, CVVs, or complete banking details.",
     emptyDraft: "The assistant could not create a draft. Please try again.",
@@ -60,7 +79,8 @@ const copy = {
     safetyTitle: "महत्वपूर्ण सुरक्षा सूचना",
     safetyText:
       "पासवर्ड, OTP, PIN, CVV, रिकवरी कोड या बैंक/कार्ड की पूरी जानकारी साझा न करें। यह डेमो शिकायत जमा नहीं करता और FIR दर्ज नहीं करता।",
-    officialText: "आधिकारिक शिकायत दर्ज करने के लिए राष्ट्रीय साइबर अपराध रिपोर्टिंग पोर्टल पर जाएं।",
+    officialText:
+      "आधिकारिक शिकायत दर्ज करने के लिए राष्ट्रीय साइबर अपराध रिपोर्टिंग पोर्टल पर जाएं।",
     chatTitle: "CyberHelp सहायक",
     chatSubtitle: "बताएं कि क्या हुआ। मैं एक बार में एक सवाल पूछूंगा।",
     inputPlaceholder: "अपना जवाब यहां लिखें...",
@@ -82,11 +102,211 @@ const copy = {
     disclaimer:
       "यह केवल समीक्षा के लिए AI द्वारा तैयार किया गया मसौदा है। यह कानूनी सलाह नहीं है और किसी अधिकारी को जमा नहीं किया गया है।",
     errorPrefix: "कुछ गलत हुआ: ",
+
+welcomeTitle: "CyberHelp में आपका स्वागत है",
+welcomeText:
+  "मैं साइबर अपराध की शिकायत तैयार करने में आपकी मदद करूंगा। घटना को समझने के लिए मैं आपसे एक-एक करके कुछ आसान सवाल पूछूंगा।",
+welcomeHint:
+  "यदि आपको किसी सवाल का जवाब नहीं पता है, तो आप उसे छोड़ सकते हैं।",
+
+
+reminderTitle: "आपकी सुरक्षा महत्वपूर्ण है",
+reminderText:
+  "अपना पासवर्ड, OTP, PIN, CVV, रिकवरी कोड या बैंक की पूरी जानकारी कभी साझा न करें।",
+urgentText:
+  "भारत में वित्तीय साइबर धोखाधड़ी होने पर तुरंत अपने बैंक से संपर्क करें और 1930 पर कॉल करें।",
+
     initialMessage:
       "नमस्ते! मैं CyberHelp हूं। मैं साइबर अपराध की शिकायत का मसौदा तैयार करने में आपकी मदद करूंगा। कृपया बताएं कि क्या हुआ। पासवर्ड, OTP, PIN, CVV या पूरी बैंक जानकारी साझा न करें।",
     emptyDraft: "मसौदा तैयार नहीं हो सका। कृपया दोबारा प्रयास करें।",
     printTitle: "साइबर अपराध शिकायत का मसौदा",
   },
+};
+
+const homeSections = {
+  en: {
+    categoriesTitle: "What kind of cybercrime are you facing?",
+    categoriesSubtitle:
+      "CyberHelp can guide you through preparing a complaint for different types of cybercrime.",
+    categories: [
+      {
+        icon: "🔐",
+        title: "Account Hacking",
+        description: "Unauthorized access to your social media, email, or online accounts."
+      },
+      {
+        icon: "💳",
+        title: "Financial Fraud",
+        description: "Online payment fraud, UPI scams, and unauthorized transactions."
+      },
+      {
+        icon: "🎣",
+        title: "Phishing & Scams",
+        description: "Fake links, fraudulent websites, and deceptive messages."
+      },
+      {
+        icon: "💬",
+        title: "Cyberbullying",
+        description: "Online harassment, threats, stalking, or abusive messages."
+      },
+      {
+        icon: "🪪",
+        title: "Identity Theft",
+        description: "Misuse of your personal information or identity online."
+      },
+      {
+        icon: "🛒",
+        title: "Online Shopping Fraud",
+        description: "Fake sellers, payment scams, or products never delivered."
+      }
+    ],
+    howTitle: "How CyberHelp works",
+    howSubtitle: "A simple process to help you prepare your complaint draft.",
+    steps: [
+      {
+        number: "01",
+        title: "Describe the incident",
+        description: "Explain what happened in your own words."
+      },
+      {
+        number: "02",
+        title: "Answer guided questions",
+        description: "Our AI assistant asks relevant questions one at a time."
+      },
+      {
+        number: "03",
+        title: "Generate your draft",
+        description: "CyberHelp prepares a complaint draft using your answers."
+      },
+      {
+        number: "04",
+        title: "Review and download",
+        description: "Check the details, make edits, and download your draft."
+      }
+    ],
+    tipsTitle: "Stay safe in the digital world",
+    tipsSubtitle: "A few simple habits can help protect you from common cyber threats.",
+    tips: [
+      {
+        icon: "🔑",
+        title: "Use strong passwords",
+        description: "Create unique passwords for different accounts and enable two-factor authentication."
+      },
+      {
+        icon: "🔗",
+        title: "Think before clicking",
+        description: "Avoid suspicious links and verify website addresses before entering information."
+      },
+      {
+        icon: "📱",
+        title: "Never share OTPs",
+        description: "Never share OTPs, PINs, CVVs, or passwords with anyone."
+      },
+      {
+        icon: "🛡️",
+        title: "Keep accounts secure",
+        description: "Enable login alerts, update your devices, and review account activity regularly."
+      }
+    ],
+    emergencyTitle: "Need urgent cybercrime assistance?",
+    emergencyDescription:
+      "If you are a victim of financial cyber fraud in India, contact your bank immediately and report the incident through the national cybercrime helpline.",
+    emergencyLabel: "National Cybercrime Helpline",
+    emergencyButton: "Visit official reporting portal",
+    emergencyNote: "For financial cyber fraud in India, call 1930."
+  },
+
+  hi: {
+    categoriesTitle: "आप किस प्रकार के साइबर अपराध का सामना कर रहे हैं?",
+    categoriesSubtitle:
+      "CyberHelp विभिन्न प्रकार के साइबर अपराधों की शिकायत का मसौदा तैयार करने में आपकी मदद कर सकता है।",
+    categories: [
+      {
+        icon: "🔐",
+        title: "अकाउंट हैकिंग",
+        description: "सोशल मीडिया, ईमेल या अन्य ऑनलाइन अकाउंट तक अनधिकृत पहुंच।"
+      },
+      {
+        icon: "💳",
+        title: "वित्तीय धोखाधड़ी",
+        description: "ऑनलाइन पेमेंट फ्रॉड, UPI स्कैम और अनधिकृत लेन-देन।"
+      },
+      {
+        icon: "🎣",
+        title: "फिशिंग और स्कैम",
+        description: "नकली लिंक, धोखाधड़ी वाली वेबसाइट और भ्रामक संदेश।"
+      },
+      {
+        icon: "💬",
+        title: "साइबरबुलिंग",
+        description: "ऑनलाइन उत्पीड़न, धमकी, पीछा करना या अभद्र संदेश।"
+      },
+      {
+        icon: "🪪",
+        title: "पहचान की चोरी",
+        description: "आपकी व्यक्तिगत जानकारी या पहचान का ऑनलाइन दुरुपयोग।"
+      },
+      {
+        icon: "🛒",
+        title: "ऑनलाइन शॉपिंग फ्रॉड",
+        description: "नकली विक्रेता, पेमेंट स्कैम या सामान डिलीवर न होना।"
+      }
+    ],
+    howTitle: "CyberHelp कैसे काम करता है",
+    howSubtitle: "शिकायत का मसौदा तैयार करने की एक आसान प्रक्रिया।",
+    steps: [
+      {
+        number: "01",
+        title: "घटना के बारे में बताएं",
+        description: "अपने शब्दों में बताएं कि क्या हुआ।"
+      },
+      {
+        number: "02",
+        title: "सवालों के जवाब दें",
+        description: "AI सहायक आपसे एक-एक करके जरूरी सवाल पूछेगा।"
+      },
+      {
+        number: "03",
+        title: "मसौदा तैयार करें",
+        description: "CyberHelp आपके जवाबों के आधार पर शिकायत का मसौदा बनाएगा।"
+      },
+      {
+        number: "04",
+        title: "समीक्षा करें और डाउनलोड करें",
+        description: "जानकारी जांचें, बदलाव करें और मसौदा डाउनलोड करें।"
+      }
+    ],
+    tipsTitle: "डिजिटल दुनिया में सुरक्षित रहें",
+    tipsSubtitle: "कुछ आसान आदतें आपको सामान्य साइबर खतरों से बचा सकती हैं।",
+    tips: [
+      {
+        icon: "🔑",
+        title: "मजबूत पासवर्ड रखें",
+        description: "हर अकाउंट के लिए अलग पासवर्ड रखें और टू-फैक्टर ऑथेंटिकेशन चालू करें।"
+      },
+      {
+        icon: "🔗",
+        title: "लिंक पर सोच-समझकर क्लिक करें",
+        description: "संदिग्ध लिंक से बचें और जानकारी भरने से पहले वेबसाइट जांचें।"
+      },
+      {
+        icon: "📱",
+        title: "OTP कभी साझा न करें",
+        description: "किसी के साथ OTP, PIN, CVV या पासवर्ड साझा न करें।"
+      },
+      {
+        icon: "🛡️",
+        title: "अपने अकाउंट सुरक्षित रखें",
+        description: "लॉगिन अलर्ट चालू करें, डिवाइस अपडेट रखें और अकाउंट गतिविधि जांचें।"
+      }
+    ],
+    emergencyTitle: "तत्काल साइबर अपराध सहायता चाहिए?",
+    emergencyDescription:
+      "यदि आप भारत में वित्तीय साइबर धोखाधड़ी के शिकार हैं, तो तुरंत अपने बैंक से संपर्क करें और राष्ट्रीय साइबर अपराध हेल्पलाइन पर घटना की रिपोर्ट करें।",
+    emergencyLabel: "राष्ट्रीय साइबर अपराध हेल्पलाइन",
+    emergencyButton: "आधिकारिक रिपोर्टिंग पोर्टल पर जाएं",
+    emergencyNote: "भारत में वित्तीय साइबर धोखाधड़ी के लिए 1930 पर कॉल करें।"
+  }
 };
 
 const printStyles = `
@@ -146,7 +366,9 @@ function isDraftConfirmation(message) {
   const value = message.trim().toLowerCase();
 
   const simpleConfirmation =
-    /^(yes|yeah|yep|sure|go ahead|please do|do it|generate it|make it)[.! ]*$/.test(value);
+    /^(yes|yeah|yep|sure|go ahead|please do|do it|generate it|make it)[.! ]*$/.test(
+      value,
+    );
 
   const detailedConfirmation =
     /^(yes|yeah|yep|sure|please|go ahead)\b/.test(value) &&
@@ -166,19 +388,39 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
-const messageListRef = useRef(null);
+  const messageListRef = useRef(null);
   const t = copy[language];
 
+  const userResponseCount = messages.filter(
+  (message) => message.role === "user"
+).length;
+
+
+  const { user, authLoading, logout } = useAuth();
+const [showLogin, setShowLogin] = useState(false);
+
   useEffect(() => {
-  const messageList = messageListRef.current;
+    const messageList = messageListRef.current;
 
-  if (!messageList) return;
+    if (!messageList) return;
 
-  messageList.scrollTo({
-    top: messageList.scrollHeight,
-    behavior: "smooth",
-  });
-}, [messages, loading]);
+    messageList.scrollTo({
+      top: messageList.scrollHeight,
+      behavior: "smooth",
+    });
+  }, [messages, loading]);
+
+  useEffect(() => {
+  if (!authLoading && !user && screen !== "home") {
+    setScreen("home");
+    setMessages([]);
+    setHistory([]);
+    setDraft("");
+    setInput("");
+    setError("");
+    setCopied(false);
+  }
+}, [authLoading, user, screen]);
 
   function startChat(selectedLanguage = language) {
     setLanguage(selectedLanguage);
@@ -192,6 +434,39 @@ const messageListRef = useRef(null);
     setCopied(false);
     setScreen("chat");
   }
+
+  function handleStartComplaint() {
+  if (authLoading) return;
+
+  if (!user) {
+    setShowLogin(true);
+    return;
+  }
+
+  startChat();
+}
+
+async function handleLogout() {
+  if (loading) return;
+
+  if (!window.confirm("Are you sure you want to sign out?")) {
+    return;
+  }
+
+  try {
+    await logout();
+
+    setScreen("home");
+    setMessages([]);
+    setHistory([]);
+    setDraft("");
+    setInput("");
+    setError("");
+    setCopied(false);
+  } catch (logoutError) {
+    window.alert(logoutError.message || "Could not sign out.");
+  }
+}
 
   function changeLanguage(nextLanguage) {
     setLanguage(nextLanguage);
@@ -218,13 +493,10 @@ const messageListRef = useRef(null);
     setInput("");
     setError("");
 
-    if (
-      history.length >= 2 &&
-      isDraftConfirmation(userMessage)
-    ) {
-      setMessages(previousMessages => [
+    if (history.length >= 2 && isDraftConfirmation(userMessage)) {
+      setMessages((previousMessages) => [
         ...previousMessages,
-        { role: "user", text: userMessage }
+        { role: "user", text: userMessage },
       ]);
 
       await handleGenerateDraft();
@@ -233,25 +505,20 @@ const messageListRef = useRef(null);
 
     setLoading(true);
 
-    setMessages(previousMessages => [
+    setMessages((previousMessages) => [
       ...previousMessages,
-      { role: "user", text: userMessage }
+      { role: "user", text: userMessage },
     ]);
 
     try {
-      const data = await sendMessage(
-        userMessage,
-        history,
-        language
-      );
+      const data = await sendMessage(userMessage, history, language);
 
       setHistory(data.history);
 
-      setMessages(previousMessages => [
+      setMessages((previousMessages) => [
         ...previousMessages,
-        { role: "model", text: data.reply }
+        { role: "model", text: data.reply },
       ]);
-
     } catch (requestError) {
       setError(requestError.message || "Please try again.");
     } finally {
@@ -285,7 +552,9 @@ const messageListRef = useRef(null);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      setError("Clipboard access was unavailable. Select and copy the text manually.");
+      setError(
+        "Clipboard access was unavailable. Select and copy the text manually.",
+      );
     }
   }
 
@@ -298,12 +567,6 @@ const messageListRef = useRef(null);
   function handleStartOver() {
     if (loading) return;
 
-    const hasProgress =
-      messages.some((message) => message.role === "user") ||
-      history.length > 0 ||
-      Boolean(draft.trim());
-
-    if (hasProgress && !window.confirm(t.confirmStartOver)) return;
 
     setScreen("home");
     setMessages([]);
@@ -343,6 +606,24 @@ const messageListRef = useRef(null);
               <option value="hi">हिन्दी</option>
             </select>
           </label>
+
+          {user && (
+  <div className="auth-user">
+    <span className="auth-user-name">
+      {user.displayName || user.email}
+    </span>
+
+    <button
+      className="text-button sign-out-button"
+      type="button"
+      onClick={handleLogout}
+      disabled={loading || authLoading}
+    >
+      Sign out
+    </button>
+  </div>
+)}
+
         </div>
       </header>
 
@@ -359,13 +640,17 @@ const messageListRef = useRef(null);
               <button
                 className="primary-button start-button"
                 type="button"
-                onClick={() => startChat()}
+                onClick={handleStartComplaint}
+disabled={authLoading}
               >
-                {t.start}<span aria-hidden="true">→</span>
+                {t.start}
+                <span aria-hidden="true">→</span>
               </button>
               <div className="trust-line">
                 <span className="shield-icon">✓</span>
-                <span>Guided questions · Editable draft · No account required</span>
+                <span>
+                  Guided questions · Editable draft
+                </span>
               </div>
             </div>
 
@@ -406,12 +691,127 @@ const messageListRef = useRef(null);
           </section>
         )}
 
+        {screen === "home" && (
+  <>
+    {(() => {
+      const content = homeSections[language];
+
+      return (
+        <>
+          {/* CYBERCRIME CATEGORIES */}
+          <section className="home-section">
+            <div className="section-heading">
+              <div className="eyebrow">
+                <span className="status-dot" />
+                CYBERCRIME TYPES
+              </div>
+
+              <h2>{content.categoriesTitle}</h2>
+              <p>{content.categoriesSubtitle}</p>
+            </div>
+
+            <div className="category-grid">
+              {content.categories.map((category) => (
+                <article className="category-card" key={category.title}>
+                  <div className="category-icon">{category.icon}</div>
+                  <h3>{category.title}</h3>
+                  <p>{category.description}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          {/* HOW IT WORKS */}
+          <section className="home-section how-section">
+            <div className="section-heading">
+              <div className="eyebrow">
+                <span className="status-dot" />
+                SIMPLE PROCESS
+              </div>
+
+              <h2>{content.howTitle}</h2>
+              <p>{content.howSubtitle}</p>
+            </div>
+
+            <div className="how-grid">
+              {content.steps.map((step) => (
+                <article className="how-card" key={step.number}>
+                  <span className="how-number">{step.number}</span>
+                  <h3>{step.title}</h3>
+                  <p>{step.description}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          {/* CYBER SAFETY TIPS */}
+          <section className="home-section">
+            <div className="section-heading">
+              <div className="eyebrow">
+                <span className="status-dot" />
+                ONLINE SAFETY
+              </div>
+
+              <h2>{content.tipsTitle}</h2>
+              <p>{content.tipsSubtitle}</p>
+            </div>
+
+            <div className="tips-grid">
+              {content.tips.map((tip) => (
+                <article className="tip-card" key={tip.title}>
+                  <div className="tip-icon">{tip.icon}</div>
+                  <div>
+                    <h3>{tip.title}</h3>
+                    <p>{tip.description}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          {/* EMERGENCY HELP */}
+          <section className="emergency-section">
+            <div className="emergency-content">
+              <span className="emergency-label">
+                <span className="emergency-dot" />
+                EMERGENCY ASSISTANCE
+              </span>
+
+              <h2>{content.emergencyTitle}</h2>
+              <p>{content.emergencyDescription}</p>
+
+              <div className="emergency-number">
+                <span>{content.emergencyLabel}</span>
+                <strong>1930</strong>
+              </div>
+
+              <a
+                className="emergency-button"
+                href="https://cybercrime.gov.in/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                {content.emergencyButton} ↗
+              </a>
+
+              <small>{content.emergencyNote}</small>
+            </div>
+
+            <div className="emergency-shield">🛡️</div>
+          </section>
+        </>
+      );
+    })()}
+  </>
+)}
+
         {screen === "chat" && (
           <section className="workspace">
             <div className="workspace-heading">
               <div>
                 <div className="eyebrow">
-                  <span className="status-dot" />AI ASSISTANCE
+                  <span className="status-dot" />
+                  AI ASSISTANCE
                 </div>
                 <h1>{t.chatTitle}</h1>
                 <p>{t.chatSubtitle}</p>
@@ -424,9 +824,13 @@ const messageListRef = useRef(null);
               >
                 {t.backHome}
               </button>
+              
             </div>
 
-            <div className="chat-card">
+            <div className="chat-layout">
+  <div className="chat-main-column">
+
+    <div className="chat-card">
               <div className="chat-card-header">
                 <div className="assistant-avatar">C</div>
                 <div>
@@ -438,7 +842,7 @@ const messageListRef = useRef(null);
                 </span>
               </div>
 
-             <div className="message-list" ref={messageListRef}>
+              <div className="message-list" ref={messageListRef}>
                 {messages.map((message, index) => (
                   <div
                     className={`message-row ${
@@ -459,7 +863,6 @@ const messageListRef = useRef(null);
                   </div>
                 ))}
                 {loading && <div className="typing-indicator">{t.typing}</div>}
-             
               </div>
 
               {error && <div className="error-message">{error}</div>}
@@ -477,13 +880,47 @@ const messageListRef = useRef(null);
                   type="submit"
                   disabled={loading || !input.trim()}
                 >
-                  {t.send}<span aria-hidden="true">↑</span>
+                  {t.send}
+                  <span aria-hidden="true">↑</span>
                 </button>
               </form>
               <div className="chat-footer-note">
-                Do not share passwords, OTPs, PINs, CVVs or full banking credentials.
-              </div>
-            </div>
+  Do not share passwords, OTPs, PINs, CVVs or full banking
+  credentials.
+</div>
+    </div>
+
+    {/* CONVERSATION PROGRESS */}
+   
+
+  </div>
+
+  {/* SAFETY REMINDER SIDEBAR */}
+  <aside className="chat-safety-card">
+    <div className="chat-safety-icon">🛡️</div>
+
+    <h3>{t.reminderTitle}</h3>
+
+    <p>{t.reminderText}</p>
+
+    <div className="safety-divider" />
+
+    <div className="emergency-mini">
+      <span>FINANCIAL CYBER FRAUD IN INDIA</span>
+      <strong>1930</strong>
+      <p>{t.urgentText}</p>
+    </div>
+
+    <a
+      href="https://cybercrime.gov.in/"
+      target="_blank"
+      rel="noreferrer"
+      className="safety-portal-link"
+    >
+      {t.officialText} ↗
+    </a>
+  </aside>
+</div>
 
             <div className="draft-action-row">
               <div>
@@ -496,7 +933,8 @@ const messageListRef = useRef(null);
                 onClick={handleGenerateDraft}
                 disabled={loading || history.length < 2}
               >
-                {t.makeDraft}<span aria-hidden="true">→</span>
+                {t.makeDraft}
+                <span aria-hidden="true">→</span>
               </button>
             </div>
           </section>
@@ -507,7 +945,8 @@ const messageListRef = useRef(null);
             <div className="workspace-heading">
               <div>
                 <div className="eyebrow">
-                  <span className="status-dot" />DRAFT READY FOR REVIEW
+                  <span className="status-dot" />
+                  DRAFT READY FOR REVIEW
                 </div>
                 <h1>{t.reviewTitle}</h1>
                 <p>{t.reviewSubtitle}</p>
@@ -548,7 +987,8 @@ const messageListRef = useRef(null);
                   onClick={handleDownload}
                   disabled={!draft.trim()}
                 >
-                  {t.download}<span aria-hidden="true">↓</span>
+                  {t.download}
+                  <span aria-hidden="true">↓</span>
                 </button>
               </div>
 
@@ -580,7 +1020,8 @@ const messageListRef = useRef(null);
           </section>
         )}
 
-        <section className="safety-panel">
+        {screen !== "chat" && (
+  <section className="safety-panel">
           <div className="safety-icon">!</div>
           <div>
             <strong>{t.safetyTitle}</strong>
@@ -593,17 +1034,29 @@ const messageListRef = useRef(null);
               {t.officialText} ↗
             </a>
             <p className="urgent-note">
-              For urgent financial cyber fraud in India, contact your bank promptly
-              and call 1930 for assistance with reporting.
+              For urgent financial cyber fraud in India, contact your bank
+              promptly and call 1930 for assistance with reporting.
             </p>
           </div>
-        </section>
+          </section>
+)}
       </main>
 
       <footer className="site-footer">
-        <span>© {new Date().getFullYear()} CyberHelp · Academic project prototype</span>
+        <span>
+          © {new Date().getFullYear()} CyberHelp · Academic project prototype
+        </span>
         <span>Not an official government service</span>
       </footer>
+<LoginModal
+  isOpen={showLogin}
+  onClose={() => setShowLogin(false)}
+  onSuccess={() => {
+    setShowLogin(false);
+    startChat();
+  }}
+/>
+
     </div>
   );
 }
